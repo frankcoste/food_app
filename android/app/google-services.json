@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "266706351135",
+    "project_id": "intec-fake-store-app-dc2e6",
+    "storage_bucket": "intec-fake-store-app-dc2e6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:266706351135:android:0efef44723805359d6512a",
+        "android_client_info": {
+          "package_name": "com.example.food_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBRcn7-kv1rK7DFRDhO_P4NU3Ztx35A92s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:266706351135:android:b3d4c5ec77cc2e56d6512a",
+        "android_client_info": {
+          "package_name": "com.example.intec_fake_store_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBRcn7-kv1rK7DFRDhO_P4NU3Ztx35A92s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
