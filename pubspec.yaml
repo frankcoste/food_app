@@ -12,6 +12,7 @@ dependencies:
   firebase_core: ^4.11.0
   flutter:
     sdk: flutter
+  flutter_credit_card: ^4.1.0
   provider: ^6.1.5+1
   shared_preferences: ^2.5.5
 dev_dependencies:

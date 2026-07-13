@@ -46,7 +46,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
   void _filterItems() {
     setState(() {
       _filteredProducts = _allProducts.where((product) {
-        return product.category.toLowerCase() == _selectedCategory.toLowerCase();
+        return product.category.toLowerCase() ==
+            _selectedCategory.toLowerCase();
       }).toList();
     });
   }
@@ -62,14 +63,23 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scaffoldBg = isDark ? const Color(0xFF121212) : Colors.grey.shade50;
+    final cardBg = isDark ? Colors.grey.shade900 : Colors.white;
+    final textColor = isDark ? Colors.white : Colors.black87;
+    final subtleTextColor = isDark
+        ? Colors.grey.shade400
+        : Colors.grey.shade600;
+    final borderColor = isDark ? Colors.grey.shade700 : Colors.grey.shade200;
+
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        title: const Text(
+        backgroundColor: cardBg,
+        title: Text(
           'Explorar Menú',
           style: TextStyle(
-            color: Colors.black87,
+            color: textColor,
             fontWeight: FontWeight.bold,
             fontSize: 22,
           ),
@@ -101,18 +111,20 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     margin: const EdgeInsets.only(right: 12, bottom: 8),
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     decoration: BoxDecoration(
-                      color: isSelected ? Colors.orange.shade800 : Colors.white,
+                      color: isSelected ? Colors.orange.shade800 : cardBg,
                       borderRadius: BorderRadius.circular(20),
                       border: isSelected
                           ? null
-                          : Border.all(color: Colors.grey.shade200, width: 1.5),
+                          : Border.all(color: borderColor, width: 1.5),
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: Colors.orange.shade800.withValues(alpha: 0.3),
+                                color: Colors.orange.shade800.withValues(
+                                  alpha: 0.3,
+                                ),
                                 blurRadius: 8,
                                 offset: const Offset(0, 4),
-                              )
+                              ),
                             ]
                           : null,
                     ),
@@ -121,15 +133,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       children: [
                         Icon(
                           category['icon'],
-                          color: isSelected ? Colors.white : Colors.grey.shade700,
+                          color: isSelected ? Colors.white : subtleTextColor,
                           size: 20,
                         ),
                         const SizedBox(width: 8),
                         Text(
                           category['label'],
                           style: TextStyle(
-                            color: isSelected ? Colors.white : Colors.black87,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                            color: isSelected ? Colors.white : textColor,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.w500,
                             fontSize: 14,
                           ),
                         ),
@@ -147,45 +161,47 @@ class _ExploreScreenState extends State<ExploreScreen> {
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _filteredProducts.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.no_meals_rounded,
-                              size: 64,
-                              color: Colors.grey.shade300,
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'No se encontraron platos en esta categoría',
-                              style: TextStyle(
-                                color: Colors.grey.shade600,
-                                fontSize: 15,
-                              ),
-                            ),
-                          ],
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.no_meals_rounded,
+                          size: 64,
+                          color: isDark
+                              ? Colors.grey.shade700
+                              : Colors.grey.shade300,
                         ),
-                      )
-                    : GridView.builder(
-                        padding: const EdgeInsets.all(16),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
+                        const SizedBox(height: 16),
+                        Text(
+                          'No se encontraron platos en esta categoría',
+                          style: TextStyle(
+                            color: subtleTextColor,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : GridView.builder(
+                    padding: const EdgeInsets.all(16),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           childAspectRatio: 0.72,
                           crossAxisSpacing: 16,
                           mainAxisSpacing: 16,
                         ),
-                        itemCount: _filteredProducts.length,
-                        itemBuilder: (context, index) {
-                          final product = _filteredProducts[index];
+                    itemCount: _filteredProducts.length,
+                    itemBuilder: (context, index) {
+                      final product = _filteredProducts[index];
 
-                          return ProductCard(
-                            product: product,
-                            onTap: () => _showCustomizationSheet(product),
-                          );
-                        },
-                      ),
+                      return ProductCard(
+                        product: product,
+                        onTap: () => _showCustomizationSheet(product),
+                      );
+                    },
+                  ),
           ),
         ],
       ),

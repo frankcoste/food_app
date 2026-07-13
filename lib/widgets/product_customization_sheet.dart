@@ -23,10 +23,19 @@ class _ProductCustomizationSheetState extends State<ProductCustomizationSheet> {
         product.price +
         _selectedAddons.fold(0.0, (sum, addon) => sum + addon.price);
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetBg = isDark ? Colors.grey.shade900 : Colors.white;
+    final textColor = isDark ? Colors.white : Colors.black87;
+    final subtleTextColor = isDark ? Colors.grey.shade400 : Colors.grey;
+    final placeholderBg = isDark ? Colors.grey.shade800 : Colors.grey.shade200;
+    final dragHandleColor = isDark
+        ? Colors.grey.shade700
+        : Colors.grey.shade300;
+
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
+      decoration: BoxDecoration(
+        color: sheetBg,
+        borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(28),
           topRight: Radius.circular(28),
         ),
@@ -48,7 +57,7 @@ class _ProductCustomizationSheetState extends State<ProductCustomizationSheet> {
                 width: 48,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: dragHandleColor,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -66,7 +75,7 @@ class _ProductCustomizationSheetState extends State<ProductCustomizationSheet> {
                 errorBuilder: (context, error, stackTrace) {
                   return Container(
                     height: 180,
-                    color: Colors.grey.shade200,
+                    color: placeholderBg,
                     child: const Icon(
                       Icons.fastfood,
                       size: 64,
@@ -86,10 +95,10 @@ class _ProductCustomizationSheetState extends State<ProductCustomizationSheet> {
                 Expanded(
                   child: Text(
                     product.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+                      color: textColor,
                     ),
                   ),
                 ),
@@ -107,9 +116,9 @@ class _ProductCustomizationSheetState extends State<ProductCustomizationSheet> {
             const SizedBox(height: 8),
             Text(
               product.description,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: Colors.grey,
+                color: subtleTextColor,
                 height: 1.4,
               ),
             ),
@@ -117,12 +126,12 @@ class _ProductCustomizationSheetState extends State<ProductCustomizationSheet> {
 
             // Sección de extras (addons)
             if (product.availableAddons.isNotEmpty) ...[
-              const Text(
+              Text(
                 'Ingredientes adicionales (Opcional)',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black87,
+                  color: textColor,
                 ),
               ),
               const SizedBox(height: 8),
@@ -140,9 +149,10 @@ class _ProductCustomizationSheetState extends State<ProductCustomizationSheet> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(
                       addon.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
+                        color: textColor,
                       ),
                     ),
                     subtitle: Text(

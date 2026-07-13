@@ -1,244 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../providers/cart_provider.dart';
+import '../payment/payment_screen.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
-
-  void _showPaymentDialog(BuildContext context, CartProvider cartProvider, double total) {
-    final cardNumberController = TextEditingController();
-    final holderController = TextEditingController();
-    final expiryController = TextEditingController();
-    final cvvController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-
-    // Formato automático de número de tarjeta: 1234 5678 9012 3456
-    cardNumberController.addListener(() {
-      final text = cardNumberController.text.replaceAll(' ', '');
-      final formatted = text.replaceAllMapped(
-        RegExp(r'.{4}'),
-        (match) => '${match.group(0)} ',
-      ).trim();
-      if (formatted != cardNumberController.text) {
-        cardNumberController.value = TextEditingValue(
-          text: formatted,
-          selection: TextSelection.collapsed(offset: formatted.length),
-        );
-      }
-    });
-
-    // Formato automático de expiración: MM/YY
-    expiryController.addListener(() {
-      final text = expiryController.text.replaceAll('/', '');
-      if (text.length >= 3) {
-        final formatted = '${text.substring(0, 2)}/${text.substring(2)}';
-        if (formatted != expiryController.text) {
-          expiryController.value = TextEditingValue(
-            text: formatted,
-            selection: TextSelection.collapsed(offset: formatted.length),
-          );
-        }
-      }
-    });
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-          title: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.orange.shade50,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.credit_card_rounded, color: Colors.orange.shade800),
-              ),
-              const SizedBox(width: 12),
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Datos de pago', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-                  Text('Ingresa tu tarjeta', style: TextStyle(color: Colors.grey, fontSize: 13, fontWeight: FontWeight.normal)),
-                ],
-              ),
-            ],
-          ),
-          content: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 16),
-
-                // Número de tarjeta
-                TextFormField(
-                  controller: cardNumberController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[\d ]')),
-                    LengthLimitingTextInputFormatter(19),
-                  ],
-                  decoration: InputDecoration(
-                    labelText: 'Número de tarjeta',
-                    hintText: '1234 5678 9012 3456',
-                    prefixIcon: const Icon(Icons.credit_card),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    filled: true,
-                    fillColor: Colors.grey.shade50,
-                  ),
-                  validator: (v) => v == null || v.replaceAll(' ', '').length < 16
-                      ? 'Número inválido'
-                      : null,
-                ),
-                const SizedBox(height: 14),
-
-                // Titular
-                TextFormField(
-                  controller: holderController,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: InputDecoration(
-                    labelText: 'Titular',
-                    hintText: 'NOMBRE APELLIDO',
-                    prefixIcon: const Icon(Icons.person_outline),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    filled: true,
-                    fillColor: Colors.grey.shade50,
-                  ),
-                  validator: (v) => v == null || v.isEmpty ? 'Campo requerido' : null,
-                ),
-                const SizedBox(height: 14),
-
-                // Expiración + CVV en fila
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: expiryController,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(4),
-                        ],
-                        decoration: InputDecoration(
-                          labelText: 'MM/AA',
-                          hintText: '08/27',
-                          prefixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                          filled: true,
-                          fillColor: Colors.grey.shade50,
-                        ),
-                        validator: (v) => v == null || v.length < 4 ? 'Inválido' : null,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextFormField(
-                        controller: cvvController,
-                        keyboardType: TextInputType.number,
-                        obscureText: true,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(4),
-                        ],
-                        decoration: InputDecoration(
-                          labelText: 'CVV',
-                          hintText: '123',
-                          prefixIcon: const Icon(Icons.lock_outline, size: 18),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                          filled: true,
-                          fillColor: Colors.grey.shade50,
-                        ),
-                        validator: (v) => v == null || v.length < 3 ? 'Inválido' : null,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
-          actionsPadding: const EdgeInsets.all(16),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('CANCELAR', style: TextStyle(color: Colors.grey)),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                if (!(formKey.currentState?.validate() ?? false)) return;
-
-                Navigator.pop(dialogContext);
-
-                // Diálogo de procesamiento
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (_) => AlertDialog(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                    content: const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 16),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircularProgressIndicator(),
-                          SizedBox(height: 16),
-                          Text('Procesando pago...', style: TextStyle(fontWeight: FontWeight.w500)),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-
-                await Future.delayed(const Duration(milliseconds: 1500));
-
-                if (context.mounted) Navigator.pop(context);
-
-                if (context.mounted) {
-                  showDialog(
-                    context: context,
-                    builder: (successCtx) => AlertDialog(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                      title: const Row(
-                        children: [
-                          Icon(Icons.check_circle, color: Colors.green, size: 28),
-                          SizedBox(width: 8),
-                          Text('¡Pedido Exitoso!'),
-                        ],
-                      ),
-                      content: Text(
-                        'Hemos recibido tu pago de \$${total.toStringAsFixed(2)}. ¡Tu comida estará lista muy pronto! 🍔',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () {
-                            cartProvider.clearCart();
-                            Navigator.pop(successCtx);
-                          },
-                          child: const Text('ACEPTAR', style: TextStyle(fontWeight: FontWeight.bold)),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange.shade800,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              child: const Text('CONFIRMAR', style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ],
-        );
-      },
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -250,36 +16,65 @@ class CartScreen extends StatelessWidget {
     final shippingCost = subtotal > 0 ? (hasFreeShipping ? 0.0 : 3.99) : 0.0;
     final total = subtotal + shippingCost;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scaffoldBg = isDark ? const Color(0xFF121212) : Colors.grey.shade50;
+    final cardBg = isDark ? Colors.grey.shade900 : Colors.white;
+    final textColor = isDark ? Colors.white : Colors.black87;
+    final subtleTextColor = isDark
+        ? Colors.grey.shade400
+        : Colors.grey.shade500;
+    final chipBg = isDark ? Colors.grey.shade800 : Colors.grey.shade100;
+
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        title: const Text(
+        backgroundColor: cardBg,
+        title: Text(
           'Tu Carrito',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 22),
+          style: TextStyle(
+            color: textColor,
+            fontWeight: FontWeight.bold,
+            fontSize: 22,
+          ),
         ),
         elevation: 0,
         actions: [
           if (cartItems.isNotEmpty)
             IconButton(
-              icon: const Icon(Icons.delete_sweep_outlined, color: Colors.redAccent),
+              icon: const Icon(
+                Icons.delete_sweep_outlined,
+                color: Colors.redAccent,
+              ),
               onPressed: () {
                 showDialog(
                   context: context,
                   builder: (ctx) => AlertDialog(
-                    title: const Text('Vaciar Carrito'),
-                    content: const Text('¿Quieres quitar todos los artículos del carrito?'),
+                    backgroundColor: cardBg,
+                    title: Text(
+                      'Vaciar Carrito',
+                      style: TextStyle(color: textColor),
+                    ),
+                    content: Text(
+                      '¿Quieres quitar todos los artículos del carrito?',
+                      style: TextStyle(color: textColor),
+                    ),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(ctx),
-                        child: const Text('CANCELAR', style: TextStyle(color: Colors.grey)),
+                        child: const Text(
+                          'CANCELAR',
+                          style: TextStyle(color: Colors.grey),
+                        ),
                       ),
                       TextButton(
                         onPressed: () {
                           cartProvider.clearCart();
                           Navigator.pop(ctx);
                         },
-                        child: const Text('VACIAR', style: TextStyle(color: Colors.redAccent)),
+                        child: const Text(
+                          'VACIAR',
+                          style: TextStyle(color: Colors.redAccent),
+                        ),
                       ),
                     ],
                   ),
@@ -295,13 +90,28 @@ class CartScreen extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.shopping_cart_outlined, size: 96, color: Colors.grey.shade300),
+                    Icon(
+                      Icons.shopping_cart_outlined,
+                      size: 96,
+                      color: isDark
+                          ? Colors.grey.shade700
+                          : Colors.grey.shade300,
+                    ),
                     const SizedBox(height: 24),
-                    const Text('Tu carrito está vacío',
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black87)),
+                    Text(
+                      'Tu carrito está vacío',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: textColor,
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    Text('Explora nuestro menú y añade tus platos favoritos.',
-                        style: TextStyle(fontSize: 15, color: Colors.grey.shade500), textAlign: TextAlign.center),
+                    Text(
+                      'Explora nuestro menú y añade tus platos favoritos.',
+                      style: TextStyle(fontSize: 15, color: subtleTextColor),
+                      textAlign: TextAlign.center,
+                    ),
                   ],
                 ),
               ),
@@ -312,28 +122,62 @@ class CartScreen extends StatelessWidget {
                 if (hasFreeShipping)
                   Container(
                     width: double.infinity,
-                    color: Colors.green.shade50,
-                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+                    color: isDark
+                        ? Colors.green.shade900.withValues(alpha: 0.3)
+                        : Colors.green.shade50,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 10,
+                      horizontal: 16,
+                    ),
                     child: Row(
                       children: [
-                        Icon(Icons.stars_rounded, color: Colors.green.shade700, size: 20),
+                        Icon(
+                          Icons.stars_rounded,
+                          color: Colors.green.shade700,
+                          size: 20,
+                        ),
                         const SizedBox(width: 8),
-                        Text('¡Envío GRATIS por superar \$30.00!',
-                            style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.bold, fontSize: 13)),
+                        Text(
+                          '¡Envío GRATIS por superar \$30.00!',
+                          style: TextStyle(
+                            color: isDark
+                                ? Colors.green.shade300
+                                : Colors.green.shade800,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                        ),
                       ],
                     ),
                   )
                 else if (subtotal > 0)
                   Container(
                     width: double.infinity,
-                    color: Colors.orange.shade50,
-                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+                    color: isDark
+                        ? Colors.orange.shade900.withValues(alpha: 0.3)
+                        : Colors.orange.shade50,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 10,
+                      horizontal: 16,
+                    ),
                     child: Row(
                       children: [
-                        Icon(Icons.info_outline, color: Colors.orange.shade800, size: 20),
+                        Icon(
+                          Icons.info_outline,
+                          color: Colors.orange.shade800,
+                          size: 20,
+                        ),
                         const SizedBox(width: 8),
-                        Text('Agrega \$${(30.00 - subtotal).toStringAsFixed(2)} más para envío GRATIS.',
-                            style: TextStyle(color: Colors.orange.shade900, fontWeight: FontWeight.bold, fontSize: 13)),
+                        Text(
+                          'Agrega \$${(30.00 - subtotal).toStringAsFixed(2)} más para envío GRATIS.',
+                          style: TextStyle(
+                            color: isDark
+                                ? Colors.orange.shade300
+                                : Colors.orange.shade900,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -341,7 +185,10 @@ class CartScreen extends StatelessWidget {
                 // Lista de items
                 Expanded(
                   child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
                     itemCount: cartItems.length,
                     itemBuilder: (context, index) {
                       final item = cartItems[index];
@@ -349,10 +196,16 @@ class CartScreen extends StatelessWidget {
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: cardBg,
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [
-                            BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 3))
+                            BoxShadow(
+                              color: Colors.black.withValues(
+                                alpha: isDark ? 0.2 : 0.02,
+                              ),
+                              blurRadius: 6,
+                              offset: const Offset(0, 3),
+                            ),
                           ],
                         ),
                         child: Row(
@@ -362,11 +215,17 @@ class CartScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(16),
                               child: Image.asset(
                                 'assets/${item.product.imagePath}',
-                                width: 80, height: 80, fit: BoxFit.cover,
+                                width: 80,
+                                height: 80,
+                                fit: BoxFit.cover,
                                 errorBuilder: (context, e, _) => Container(
-                                  width: 80, height: 80,
-                                  color: Colors.grey.shade100,
-                                  child: const Icon(Icons.fastfood, color: Colors.grey),
+                                  width: 80,
+                                  height: 80,
+                                  color: chipBg,
+                                  child: const Icon(
+                                    Icons.fastfood,
+                                    color: Colors.grey,
+                                  ),
                                 ),
                               ),
                             ),
@@ -375,16 +234,33 @@ class CartScreen extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(item.product.name,
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black87)),
+                                  Text(
+                                    item.product.name,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                      color: textColor,
+                                    ),
+                                  ),
                                   if (item.selectedAddons.isNotEmpty) ...[
                                     const SizedBox(height: 4),
-                                    Text('Extras: ${item.selectedAddons.map((a) => a.name).join(', ')}',
-                                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                                    Text(
+                                      'Extras: ${item.selectedAddons.map((a) => a.name).join(', ')}',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: subtleTextColor,
+                                      ),
+                                    ),
                                   ],
                                   const SizedBox(height: 10),
-                                  Text('\$${item.totalPrice.toStringAsFixed(2)}',
-                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.orange.shade800)),
+                                  Text(
+                                    '\$${item.totalPrice.toStringAsFixed(2)}',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                      color: Colors.orange.shade800,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -394,28 +270,64 @@ class CartScreen extends StatelessWidget {
                                 IconButton(
                                   constraints: const BoxConstraints(),
                                   padding: EdgeInsets.zero,
-                                  icon: Icon(Icons.close, size: 18, color: Colors.grey.shade400),
-                                  onPressed: () => cartProvider.removeFromCart(item),
+                                  icon: Icon(
+                                    Icons.close,
+                                    size: 18,
+                                    color: isDark
+                                        ? Colors.grey.shade600
+                                        : Colors.grey.shade400,
+                                  ),
+                                  onPressed: () =>
+                                      cartProvider.removeFromCart(item),
                                 ),
                                 const SizedBox(height: 12),
                                 Container(
-                                  decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(12)),
+                                  decoration: BoxDecoration(
+                                    color: chipBg,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
                                   child: Row(
                                     children: [
                                       GestureDetector(
-                                        onTap: () => cartProvider.decrementQuantity(item),
-                                        child: const Padding(
-                                          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                          child: Icon(Icons.remove, size: 16, color: Colors.black54),
+                                        onTap: () => cartProvider
+                                            .decrementQuantity(item),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
+                                          ),
+                                          child: Icon(
+                                            Icons.remove,
+                                            size: 16,
+                                            color: isDark
+                                                ? Colors.white70
+                                                : Colors.black54,
+                                          ),
                                         ),
                                       ),
-                                      Text(item.quantity.toString(),
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87)),
+                                      Text(
+                                        item.quantity.toString(),
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 14,
+                                          color: textColor,
+                                        ),
+                                      ),
                                       GestureDetector(
-                                        onTap: () => cartProvider.incrementQuantity(item),
-                                        child: const Padding(
-                                          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                          child: Icon(Icons.add, size: 16, color: Colors.black54),
+                                        onTap: () => cartProvider
+                                            .incrementQuantity(item),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
+                                          ),
+                                          child: Icon(
+                                            Icons.add,
+                                            size: 16,
+                                            color: isDark
+                                                ? Colors.white70
+                                                : Colors.black54,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -433,10 +345,21 @@ class CartScreen extends StatelessWidget {
                 // Footer resumen
                 Container(
                   padding: const EdgeInsets.all(24),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.only(topLeft: Radius.circular(28), topRight: Radius.circular(28)),
-                    boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, -4))],
+                  decoration: BoxDecoration(
+                    color: cardBg,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(28),
+                      topRight: Radius.circular(28),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(
+                          alpha: isDark ? 0.4 : 0.12,
+                        ),
+                        blurRadius: 10,
+                        offset: const Offset(0, -4),
+                      ),
+                    ],
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -444,48 +367,103 @@ class CartScreen extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Subtotal', style: TextStyle(color: Colors.grey, fontSize: 15)),
-                          Text('\$${subtotal.toStringAsFixed(2)}',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black87)),
+                          Text(
+                            'Subtotal',
+                            style: TextStyle(
+                              color: subtleTextColor,
+                              fontSize: 15,
+                            ),
+                          ),
+                          Text(
+                            '\$${subtotal.toStringAsFixed(2)}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: textColor,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 10),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Envío', style: TextStyle(color: Colors.grey, fontSize: 15)),
                           Text(
-                            shippingCost == 0.0 ? 'GRATIS' : '\$${shippingCost.toStringAsFixed(2)}',
+                            'Envío',
+                            style: TextStyle(
+                              color: subtleTextColor,
+                              fontSize: 15,
+                            ),
+                          ),
+                          Text(
+                            shippingCost == 0.0
+                                ? 'GRATIS'
+                                : '\$${shippingCost.toStringAsFixed(2)}',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
-                              color: shippingCost == 0.0 ? Colors.green : Colors.black87,
+                              color: shippingCost == 0.0
+                                  ? Colors.green
+                                  : textColor,
                             ),
                           ),
                         ],
                       ),
-                      const Divider(height: 24),
+                      Divider(
+                        height: 24,
+                        color: isDark ? Colors.grey.shade800 : null,
+                      ),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Total',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.black87)),
-                          Text('\$${total.toStringAsFixed(2)}',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22, color: Colors.orange.shade800)),
+                          Text(
+                            'Total',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                              color: textColor,
+                            ),
+                          ),
+                          Text(
+                            '\$${total.toStringAsFixed(2)}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 22,
+                              color: Colors.orange.shade800,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 20),
                       ElevatedButton(
-                        onPressed: () => _showPaymentDialog(context, cartProvider, total),
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => PaymentScreen(
+                                total: total,
+                                onSuccess: cartProvider.clearCart,
+                              ),
+                            ),
+                          );
+                        },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.orange.shade800,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                           elevation: 0,
                         ),
-                        child: const Text('REALIZAR PEDIDO',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 1.1)),
+                        child: const Text(
+                          'REALIZAR PEDIDO',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.1,
+                          ),
+                        ),
                       ),
                     ],
                   ),

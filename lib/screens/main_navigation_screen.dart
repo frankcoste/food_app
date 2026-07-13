@@ -26,13 +26,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final cartProvider = Provider.of<CartProvider>(context);
     final cartCount = cartProvider.totalCount;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final navBg = isDark ? Colors.grey.shade900 : Colors.white;
+    final unselectedColor = isDark
+        ? Colors.grey.shade600
+        : Colors.grey.shade500;
+
     return Scaffold(
       body: IndexedStack(index: _currentIndex, children: _screens),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
+              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.08),
               blurRadius: 10,
               offset: const Offset(0, -2),
             ),
@@ -46,10 +52,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             });
           },
           selectedItemColor: Colors.orange.shade800,
-          unselectedItemColor: Colors.grey.shade500,
+          unselectedItemColor: unselectedColor,
           showUnselectedLabels: true,
           type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.white,
+          backgroundColor: navBg,
           elevation: 0,
           selectedLabelStyle: const TextStyle(
             fontWeight: FontWeight.bold,
